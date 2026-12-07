@@ -7,7 +7,14 @@ if (!isset($_SESSION['admin_id'])) {
     exit();
 }
 
-$id = $_GET['id'];
+require 'warning_validation.php';   // CR-302
+
+// CR-302: the id must be a number
+$id = $_GET['id'] ?? '';
+if (!ctype_digit((string) $id)) {
+    header("Location: warnings.php");
+    exit();
+}
 
 $stmt = $pdo->prepare("SELECT * FROM health_warnings WHERE id=?");
 $stmt->execute([$id]);
@@ -18,43 +25,44 @@ if (!$row) {
     exit();
 }
 
+$errors = [];
+
 if (isset($_POST['update'])) {
-    $title       = $_POST['title'];
-    $category    = $_POST['category'];
-    $severity    = $_POST['severity'];
-    $location    = $_POST['location'];
-    $description = $_POST['description'];
-    $what_to_do  = $_POST['what_to_do'];
-    $status      = $_POST['status'];
-    $expires_at  = $_POST['expires_at'];
+    // CR-302: validate on the server before saving
+    [$errors, $data] = validate_warning($_POST);
 
-    $update = $pdo->prepare("
-        UPDATE health_warnings
-        SET title=?,
-            category=?,
-            severity=?,
-            location=?,
-            description=?,
-            what_to_do=?,
-            status=?,
-            expires_at=?
-        WHERE id=?
-    ");
+    if (empty($errors)) {
+        $update = $pdo->prepare("
+            UPDATE health_warnings
+            SET title=?,
+                category=?,
+                severity=?,
+                location=?,
+                description=?,
+                what_to_do=?,
+                status=?,
+                expires_at=?
+            WHERE id=?
+        ");
 
-    $update->execute([
-        $title,
-        $category,
-        $severity,
-        $location,
-        $description,
-        $what_to_do,
-        $status,
-        $expires_at,
-        $id
-    ]);
+        $update->execute([
+            $data['title'],
+            $data['category'],
+            $data['severity'],
+            $data['location'],
+            $data['description'],
+            $data['what_to_do'],
+            $data['status'],
+            $data['expires_at'],   // NULL when left empty
+            $id
+        ]);
 
-    header("Location: warnings.php");
-    exit();
+        header("Location: warnings.php?msg=updated");   // CR-303 success message
+        exit();
+    }
+
+    // Keep what the admin typed so they only fix the wrong field
+    $row = array_merge($row, $data);
 }
 ?>
 
@@ -326,6 +334,20 @@ if (isset($_POST['update'])) {
             vertical-align: middle;
             letter-spacing: 0.03em;
         }
+
+        /* CR-302: validation error box */
+        .form-errors {
+            background: #fdecea;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+        }
+
+        .form-errors ul {
+            margin: 8px 0 0 18px;
+        }
     </style>
 </head>
 
@@ -355,6 +377,8 @@ if (isset($_POST['update'])) {
         </div>
 
         <div class="form-card">
+            <?php show_warning_errors($errors); // CR-302 
+            ?>
             <form method="POST">
 
                 <div class="form-grid">
@@ -420,7 +444,7 @@ if (isset($_POST['update'])) {
                         <label>Expiry Date</label>
                         <input type="date"
                             name="expires_at"
-                            value="<?php echo $row['expires_at']; ?>">
+                            value="<?php echo htmlspecialchars($row['expires_at'] ?? ''); ?>">
                     </div>
 
                     <!-- Content -->
