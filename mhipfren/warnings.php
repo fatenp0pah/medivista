@@ -14,6 +14,12 @@ $pdo->query("
 
 $level = $_GET['level'] ?? '';
 
+// CR-301: only accept known severity levels in the filter
+$allowedLevels = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
+if (!in_array($level, $allowedLevels, true)) {
+    $level = '';
+}
+
 $limit = 6; // number of warnings per page
 $page = isset($_GET['page']) && ctype_digit($_GET['page']) ? (int) $_GET['page'] : 1;
 if ($page < 1) {
@@ -26,7 +32,7 @@ if ($level != '') {
     $stmt = $pdo->prepare("
         SELECT * FROM health_warnings 
         WHERE severity = ? 
-        AND status != 'Expired' 
+        AND status = 'Active'  -- CR-301: hide Draft and Expired 
         AND (expires_at IS NULL OR expires_at >= CURDATE())
         ORDER BY id DESC
         LIMIT ? OFFSET ?
@@ -39,14 +45,14 @@ if ($level != '') {
     $countStmt = $pdo->prepare("
         SELECT COUNT(*) FROM health_warnings
         WHERE severity = ?
-        AND status != 'Expired'
+        AND status = 'Active'  -- CR-301: hide Draft and Expired
         AND (expires_at IS NULL OR expires_at >= CURDATE())
     ");
     $countStmt->execute([$level]);
 } else {
     $stmt = $pdo->prepare("
         SELECT * FROM health_warnings 
-        WHERE status != 'Expired' 
+        WHERE status = 'Active'  -- CR-301: hide Draft and Expired 
         AND (expires_at IS NULL OR expires_at >= CURDATE())
         ORDER BY id DESC
         LIMIT ? OFFSET ?
@@ -57,7 +63,7 @@ if ($level != '') {
 
     $countStmt = $pdo->query("
         SELECT COUNT(*) FROM health_warnings
-        WHERE status != 'Expired'
+        WHERE status = 'Active'  -- CR-301: hide Draft and Expired
         AND (expires_at IS NULL OR expires_at >= CURDATE())
     ");
 }
@@ -332,6 +338,20 @@ $totalPages = ceil($totalRecords / $limit);
         color: #ffffff;
         border-color: #2c3e50;
     }
+
+    /* CR-301: Informational filter and card colour */
+    .filter-btn.informational:hover,
+    .filter-btn.informational.active {
+        background: #2980b9;
+        color: #fff;
+        border-color: #2980b9;
+    }
+
+    .empty-state {
+        text-align: center;
+        color: #7f8c8d;
+        padding: 30px 0;
+    }
 </style>
 
 <main>
@@ -363,7 +383,17 @@ $totalPages = ceil($totalRecords / $limit);
                 class="filter-btn low <?php echo ($level == 'Low') ? 'active' : ''; ?>">
                 Low
             </a>
+            <!-- CR-301: filter button for the Informational severity -->
+            <a href="warnings.php?level=Informational&page=1"
+                class="filter-btn informational <?php echo ($level == 'Informational') ? 'active' : ''; ?>">
+                Informational
+            </a>
         </div>
+
+        <?php if ($totalRecords == 0) { ?>
+            <!-- CR-301: clear message when no active warning matches -->
+            <p class="empty-state">There are no active <?php echo $level != '' ? htmlspecialchars(strtolower($level)) . ' ' : ''; ?>warnings at the moment.</p>
+        <?php } ?>
 
         <div class="warning-grid">
 

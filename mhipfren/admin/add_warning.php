@@ -7,35 +7,47 @@ if (!isset($_SESSION['admin_id'])) {
     exit();
 }
 
+require 'warning_validation.php';   // CR-302
+
+$errors = [];
+$old    = [];   // keeps what the admin typed if the form has errors
+
 if (isset($_POST['submit'])) {
-    $title          = $_POST['title'];
-    $category       = $_POST['category'];
-    $severity       = $_POST['severity'];
-    $location       = $_POST['location'];
-    $description    = $_POST['description'];
-    $what_to_do     = $_POST['what_to_do'];
-    $status         = $_POST['status'];
-    $expires_at     = $_POST['expires_at'];
+    // CR-302: validate on the server before saving
+    [$errors, $data] = validate_warning($_POST);
+    $old = $data;
 
-    $stmt = $pdo->prepare("
-        INSERT INTO health_warnings
-        (title, category, severity, location, description, what_to_do, status, expires_at)
-        VALUES (?,?,?,?,?,?,?,?)
-    ");
+    if (empty($errors)) {
+        $stmt = $pdo->prepare("
+            INSERT INTO health_warnings
+            (title, category, severity, location, description, what_to_do, status, expires_at)
+            VALUES (?,?,?,?,?,?,?,?)
+        ");
 
-    $stmt->execute([
-        $title,
-        $category,
-        $severity,
-        $location,
-        $description,
-        $what_to_do,
-        $status,
-        $expires_at
-    ]);
+        $stmt->execute([
+            $data['title'],
+            $data['category'],
+            $data['severity'],
+            $data['location'],
+            $data['description'],
+            $data['what_to_do'],
+            $data['status'],
+            $data['expires_at']   // NULL when left empty
+        ]);
 
-    header("Location: warnings.php");
-    exit();
+        header("Location: warnings.php?msg=added");   // CR-303 success message
+        exit();
+    }
+}
+
+// Helper: re-fill a field with the admin's previous input
+function old($key, $old)
+{
+    return htmlspecialchars($old[$key] ?? '');
+}
+function sel($key, $value, $old)
+{
+    return (($old[$key] ?? '') === $value) ? 'selected' : '';
 }
 ?>
 
@@ -294,6 +306,20 @@ if (isset($_POST['submit'])) {
         .cancel-btn:hover {
             background: #f4f6f8;
         }
+
+        /* CR-302: validation error box */
+        .form-errors {
+            background: #fdecea;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+        }
+
+        .form-errors ul {
+            margin: 8px 0 0 18px;
+        }
     </style>
 </head>
 
@@ -320,6 +346,8 @@ if (isset($_POST['submit'])) {
         </div>
 
         <div class="form-card">
+            <?php show_warning_errors($errors); // CR-302 
+            ?>
             <form method="POST">
 
                 <div class="form-grid">
@@ -329,18 +357,18 @@ if (isset($_POST['submit'])) {
 
                     <div class="form-group full">
                         <label>Warning Title</label>
-                        <input type="text" name="title" placeholder="e.g. Dengue Fever Outbreak — Kuantan District" required>
+                        <input type="text" name="title" value="<?php echo old('title', $old); ?>" placeholder="e.g. Dengue Fever Outbreak — Kuantan District" required>
                     </div>
 
                     <div class="form-group">
                         <label>Category</label>
                         <select name="category" required>
                             <option value="">Select category</option>
-                            <option value="Disease">Disease</option>
-                            <option value="Weather">Weather</option>
-                            <option value="Food Safety">Food Safety</option>
-                            <option value="Public Safety">Public Safety</option>
-                            <option value="Health Advisory">Health Advisory</option>
+                            <option value="Disease" <?php echo sel('category', 'Disease', $old); ?>>Disease</option>
+                            <option value="Weather" <?php echo sel('category', 'Weather', $old); ?>>Weather</option>
+                            <option value="Food Safety" <?php echo sel('category', 'Food Safety', $old); ?>>Food Safety</option>
+                            <option value="Public Safety" <?php echo sel('category', 'Public Safety', $old); ?>>Public Safety</option>
+                            <option value="Health Advisory" <?php echo sel('category', 'Health Advisory', $old); ?>>Health Advisory</option>
                         </select>
                     </div>
 
@@ -348,11 +376,11 @@ if (isset($_POST['submit'])) {
                         <label>Severity</label>
                         <select name="severity" required>
                             <option value="">Select severity</option>
-                            <option value="Critical">Critical</option>
-                            <option value="High">High</option>
-                            <option value="Medium">Medium</option>
-                            <option value="Low">Low</option>
-                            <option value="Informational">Informational</option>
+                            <option value="Critical" <?php echo sel('severity', 'Critical', $old); ?>>Critical</option>
+                            <option value="High" <?php echo sel('severity', 'High', $old); ?>>High</option>
+                            <option value="Medium" <?php echo sel('severity', 'Medium', $old); ?>>Medium</option>
+                            <option value="Low" <?php echo sel('severity', 'Low', $old); ?>>Low</option>
+                            <option value="Informational" <?php echo sel('severity', 'Informational', $old); ?>>Informational</option>
                         </select>
                         <div class="sev-hint">
                             <span class="sev-dot critical">Critical</span>
@@ -365,21 +393,21 @@ if (isset($_POST['submit'])) {
 
                     <div class="form-group">
                         <label>Location</label>
-                        <input type="text" name="location" placeholder="e.g. Kuantan, Pahang" required>
+                        <input type="text" name="location" value="<?php echo old('location', $old); ?>" placeholder="e.g. Kuantan, Pahang" required>
                     </div>
 
                     <div class="form-group">
                         <label>Status</label>
                         <select name="status" required>
-                            <option value="Active">Active</option>
-                            <option value="Draft">Draft</option>
-                            <option value="Expired">Expired</option>
+                            <option value="Active" <?php echo sel('status', 'Active', $old); ?>>Active</option>
+                            <option value="Draft" <?php echo sel('status', 'Draft', $old); ?>>Draft</option>
+                            <option value="Expired" <?php echo sel('status', 'Expired', $old); ?>>Expired</option>
                         </select>
                     </div>
 
                     <div class="form-group">
                         <label>Expiry Date</label>
-                        <input type="date" name="expires_at">
+                        <input type="date" name="expires_at" value="<?php echo old('expires_at', $old); ?>">
                     </div>
 
                     <!-- Content -->
@@ -388,7 +416,7 @@ if (isset($_POST['submit'])) {
                     <div class="form-group full">
                         <label>Description</label>
                         <p class="field-hint">Explain what the warning is about and the current situation.</p>
-                        <textarea name="description" placeholder="e.g. A dengue fever outbreak has been reported in several areas of Kuantan. Residents are advised to take precautions..." required></textarea>
+                        <textarea name="description" placeholder="e.g. A dengue fever outbreak has been reported in several areas of Kuantan. Residents are advised to take precautions..." required><?php echo old('description', $old); ?></textarea>
                     </div>
 
                     <div class="form-group full">
@@ -399,7 +427,7 @@ if (isset($_POST['submit'])) {
 - Use mosquito repellent when outdoors
 - Wear long-sleeved clothing
 - Seek medical attention if you have a high fever
-- Report any mosquito breeding sites to local authorities"></textarea>
+- Report any mosquito breeding sites to local authorities"><?php echo old('what_to_do', $old); ?></textarea>
                     </div>
 
                 </div>

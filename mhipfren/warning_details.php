@@ -23,7 +23,7 @@ $id = $_GET['id'];
 $stmt = $pdo->prepare("
     SELECT * FROM health_warnings 
     WHERE id = ?
-    AND status != 'Expired'
+    AND status = 'Active'  -- CR-301: Draft warnings are not public
     AND (expires_at IS NULL OR expires_at >= CURDATE())
 ");
 $stmt->execute([$id]);
@@ -117,11 +117,26 @@ if (!$row) {
             <div class="advice-box">
                 <h3>What you should do</h3>
 
+                <?php
+                // CR-301: show the admin's own advice (one step per line)
+                $steps = array_filter(array_map(function ($line) {
+                    return trim(ltrim(trim($line), '-'));
+                }, explode("\n", $row['what_to_do'] ?? '')));
+
+                // Fall back to general advice when the admin left it empty
+                if (empty($steps)) {
+                    $steps = [
+                        'Follow all official instructions from Ministry of Health Malaysia.',
+                        'Stay alert and monitor latest updates.',
+                        'Avoid affected areas if unnecessary.',
+                        'Seek medical help if symptoms appear.'
+                    ];
+                }
+                ?>
                 <ul>
-                    <li>Follow all official instructions from Ministry of Health Malaysia.</li>
-                    <li>Stay alert and monitor latest updates.</li>
-                    <li>Avoid affected areas if unnecessary.</li>
-                    <li>Seek medical help if symptoms appear.</li>
+                    <?php foreach ($steps as $step) { ?>
+                        <li><?php echo htmlspecialchars($step); ?></li>
+                    <?php } ?>
                 </ul>
             </div>
 
