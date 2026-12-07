@@ -14,6 +14,14 @@ $pdo->query("
 
 $level = $_GET['level'] ?? '';
 
+$limit = 6; // number of warnings per page
+$page = isset($_GET['page']) && ctype_digit($_GET['page']) ? (int) $_GET['page'] : 1;
+if ($page < 1) {
+    $page = 1;
+}
+
+$offset = ($page - 1) * $limit;
+
 if ($level != '') {
     $stmt = $pdo->prepare("
         SELECT * FROM health_warnings 
@@ -21,16 +29,41 @@ if ($level != '') {
         AND status != 'Expired' 
         AND (expires_at IS NULL OR expires_at >= CURDATE())
         ORDER BY id DESC
+        LIMIT ? OFFSET ?
     ");
-    $stmt->execute([$level]);
+    $stmt->bindValue(1, $level, PDO::PARAM_STR);
+    $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+    $stmt->bindValue(3, $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*) FROM health_warnings
+        WHERE severity = ?
+        AND status != 'Expired'
+        AND (expires_at IS NULL OR expires_at >= CURDATE())
+    ");
+    $countStmt->execute([$level]);
 } else {
-    $stmt = $pdo->query("
+    $stmt = $pdo->prepare("
         SELECT * FROM health_warnings 
         WHERE status != 'Expired' 
         AND (expires_at IS NULL OR expires_at >= CURDATE())
         ORDER BY id DESC
+        LIMIT ? OFFSET ?
+    ");
+    $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+    $stmt->bindValue(2, $offset, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $countStmt = $pdo->query("
+        SELECT COUNT(*) FROM health_warnings
+        WHERE status != 'Expired'
+        AND (expires_at IS NULL OR expires_at >= CURDATE())
     ");
 }
+
+$totalRecords = $countStmt->fetchColumn();
+$totalPages = ceil($totalRecords / $limit);
 ?>
 
 <style>
@@ -274,6 +307,31 @@ if ($level != '') {
         font-weight: 700;
         color: #2c3e50;
     }
+
+    .pagination {
+        margin-top: 32px;
+        text-align: center;
+    }
+
+    .pagination a {
+        display: inline-block;
+        padding: 9px 14px;
+        margin: 4px;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #2c3e50;
+        text-decoration: none;
+        font-weight: 600;
+        border: 1px solid #d5dbe3;
+        transition: all 0.15s;
+    }
+
+    .pagination a:hover,
+    .pagination .active-page {
+        background: #2c3e50;
+        color: #ffffff;
+        border-color: #2c3e50;
+    }
 </style>
 
 <main>
@@ -289,19 +347,19 @@ if ($level != '') {
                 class="filter-btn <?php echo ($level == '') ? 'active' : ''; ?>">
                 All
             </a>
-            <a href="warnings.php?level=Critical"
+            <a href="warnings.php?level=Critical&page=1"
                 class="filter-btn critical <?php echo ($level == 'Critical') ? 'active' : ''; ?>">
                 Critical
             </a>
-            <a href="warnings.php?level=High"
+            <a href="warnings.php?level=High&page=1"
                 class="filter-btn high <?php echo ($level == 'High') ? 'active' : ''; ?>">
                 High
             </a>
-            <a href="warnings.php?level=Medium"
+            <a href="warnings.php?level=Medium&page=1"
                 class="filter-btn medium <?php echo ($level == 'Medium') ? 'active' : ''; ?>">
                 Medium
             </a>
-            <a href="warnings.php?level=Low"
+            <a href="warnings.php?level=Low&page=1"
                 class="filter-btn low <?php echo ($level == 'Low') ? 'active' : ''; ?>">
                 Low
             </a>
@@ -353,6 +411,31 @@ if ($level != '') {
             <?php } ?>
 
         </div>
+
+        <?php if ($totalPages > 1) { ?>
+            <div class="pagination">
+
+                <?php if ($page > 1) { ?>
+                    <a href="warnings.php?page=<?php echo $page - 1; ?><?php echo $level != '' ? '&level=' . urlencode($level) : ''; ?>">
+                        Previous
+                    </a>
+                <?php } ?>
+
+                <?php for ($i = 1; $i <= $totalPages; $i++) { ?>
+                    <a href="warnings.php?page=<?php echo $i; ?><?php echo $level != '' ? '&level=' . urlencode($level) : ''; ?>"
+                        class="<?php echo ($i == $page) ? 'active-page' : ''; ?>">
+                        <?php echo $i; ?>
+                    </a>
+                <?php } ?>
+
+                <?php if ($page < $totalPages) { ?>
+                    <a href="warnings.php?page=<?php echo $page + 1; ?><?php echo $level != '' ? '&level=' . urlencode($level) : ''; ?>">
+                        Next
+                    </a>
+                <?php } ?>
+
+            </div>
+        <?php } ?>
 
     </section>
 </main>

@@ -76,25 +76,25 @@ $stmt = $pdo->query("SELECT * FROM health_warnings ORDER BY id DESC");
 
                         <td><?php echo $row['id']; ?></td>
 
-                        <td><?php echo $row['title']; ?></td>
+                        <td><?php echo htmlspecialchars($row['title']); ?></td>
 
                         <td>
-                            <span class="sev-badge <?php echo strtolower($row['severity']); ?>">
-                                <?php echo $row['severity']; ?>
+                            <span class="sev-badge <?php echo strtolower(htmlspecialchars($row['severity'])); ?>">
+                                <?php echo htmlspecialchars($row['severity']); ?>
                             </span>
                         </td>
 
-                        <td><?php echo $row['status']; ?></td>
+                        <td><?php echo htmlspecialchars($row['status']); ?></td>
 
-                        <td><?php echo $row['expires_at']; ?></td>
+                        <td><?php echo htmlspecialchars($row['expires_at']); ?></td>
 
                         <td>
-                            <a href="edit_warning.php?id=<?php echo $row['id']; ?>"
+                            <a href="edit_warning.php?id=<?php echo htmlspecialchars($row['id']); ?>"
                                 class="edit-btn">
                                 Edit
                             </a>
 
-                            <a href="delete_warning.php?id=<?php echo $row['id']; ?>"
+                            <a href="delete_warning.php?id=<?php echo htmlspecialchars($row['id']); ?>"
                                 class="delete-btn"
                                 onclick="return confirm('Delete this warning?')">
                                 Delete

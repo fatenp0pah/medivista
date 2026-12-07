@@ -12,7 +12,7 @@ $pdo->query("
     AND status != 'Expired'
 ");
 
-if (!isset($_GET['id']) || empty($_GET['id'])) {
+if (!isset($_GET['id']) || empty($_GET['id']) || !ctype_digit($_GET['id'])) {
     header("Location: warnings.php");
     exit();
 }
@@ -20,7 +20,12 @@ if (!isset($_GET['id']) || empty($_GET['id'])) {
 $id = $_GET['id'];
 
 /* GET WARNING DETAILS */
-$stmt = $pdo->prepare("SELECT * FROM health_warnings WHERE id = ?");
+$stmt = $pdo->prepare("
+    SELECT * FROM health_warnings 
+    WHERE id = ?
+    AND status != 'Expired'
+    AND (expires_at IS NULL OR expires_at >= CURDATE())
+");
 $stmt->execute([$id]);
 $row = $stmt->fetch();
 
@@ -44,26 +49,26 @@ if (!$row) {
             </div>
 
             <!-- Title -->
-            <h2 class="warning-title"><?php echo $row['title']; ?></h2>
+            <h2 class="warning-title"><?php echo htmlspecialchars($row['title']); ?></h2>
 
             <!-- Location -->
             <div class="location-box">
-                📍 <?php echo $row['location']; ?>
+                📍 <?php echo htmlspecialchars($row['location']); ?>
             </div>
 
             <!-- Tags -->
             <div class="tag-row">
 
-                <span class="tag severity <?php echo strtolower($row['severity']); ?>">
-                    <?php echo $row['severity']; ?>
+                <span class="tag severity <?php echo strtolower(htmlspecialchars($row['severity'])); ?>">
+                    <?php echo htmlspecialchars($row['severity']); ?>
                 </span>
 
                 <span class="tag active">
-                    <?php echo $row['status']; ?>
+                    <?php echo htmlspecialchars($row['status']); ?>
                 </span>
 
                 <span class="tag category">
-                    <?php echo $row['category']; ?>
+                    <?php echo htmlspecialchars($row['category']); ?>
                 </span>
 
             </div>
@@ -72,7 +77,7 @@ if (!$row) {
             <h3 class="mini-title">FULL ANNOUNCEMENT</h3>
 
             <div class="announce-box">
-                <?php echo nl2br($row['description']); ?>
+                <?php echo nl2br(htmlspecialchars($row['description'])); ?>
             </div>
 
             <!-- Info Grid -->
@@ -85,7 +90,7 @@ if (!$row) {
 
                 <div class="info-card">
                     <label>CATEGORY</label>
-                    <p><?php echo $row['category']; ?></p>
+                    <p><?php echo htmlspecialchars($row['category']); ?></p>
                 </div>
 
                 <div class="info-card">
