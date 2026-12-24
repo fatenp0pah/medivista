@@ -1,13 +1,11 @@
 <?php
 session_start();
-include 'includes/header.php';
-include 'includes/navbar.php';
 include 'db.php';
 
 /* =========================
    LOGIN CHECK
 ========================= */
-if(!isset($_SESSION['username'])){
+if (!isset($_SESSION['username'])) {
     header("Location: login.php");
     exit();
 }
@@ -15,7 +13,7 @@ if(!isset($_SESSION['username'])){
 /* =========================
    SUBMIT QUESTION
 ========================= */
-if(isset($_POST['submit_question'])){
+if (isset($_POST['submit_question'])) {
 
     $name     = $_SESSION['username'];
     $title    = $_POST['question_title'];
@@ -26,11 +24,17 @@ if(isset($_POST['submit_question'])){
         VALUES (?,?,?)
     ");
 
-    $stmt->execute([$name,$title,$question]);
+    $stmt->execute([$name, $title, $question]);
+
+    // Success notification
+    $_SESSION['success_message'] = "Your question has been submitted successfully!";
 
     header("Location: qa.php");
     exit();
 }
+
+include 'includes/header.php';
+include 'includes/navbar.php';
 ?>
 
 <main>
@@ -66,6 +70,11 @@ Submit Question
 </button>
 
 </form>
+
+<!-- Back Button -->
+<a href="qa.php" class="back-btn">
+    Back to Healthcare Q&A
+</a>
 
 </div>
 
