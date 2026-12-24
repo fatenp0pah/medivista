@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 include 'includes/header.php';
@@ -6,28 +7,27 @@ include 'db.php';
 
 $error = "";
 
-if(isset($_POST['login'])){
+if (isset($_POST['login'])) {
 
-$email = $_POST['email'];
-$password = $_POST['password'];
+    $email = trim($_POST['email']);
+    $password = $_POST['password'];
 
-$stmt = $pdo->prepare("SELECT * FROM users WHERE email=?");
-$stmt->execute([$email]);
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
+    $stmt->execute([$email]);
 
-$user = $stmt->fetch();
+    $user = $stmt->fetch();
 
-if($user && password_verify($password,$user['password'])){
+    if ($user && password_verify($password, $user['password'])) {
 
-$_SESSION['username'] = $user['full_name'];
-$_SESSION['user_id'] = $user['user_id'];
+        $_SESSION['username'] = $user['full_name'];
+        $_SESSION['user_id'] = $user['user_id'];
 
-header("Location: index.php");
-exit();
+        header("Location: index.php");
+        exit();
 
-}else{
-$error = "Invalid Email or Password";
-}
-
+    } else {
+        $error = "Login failed. Please check your email and password and try again.";
+    }
 }
 ?>
 
@@ -38,37 +38,70 @@ $error = "Invalid Email or Password";
 
 <h1>Login</h1>
 
-<?php if($error){ ?>
-<p style="color:red;"><?php echo $error; ?></p>
+<?php if (!empty($error)) { ?>
+    <p style="color:red;">
+        <?php echo htmlspecialchars($error); ?>
+    </p>
 <?php } ?>
 
 <form method="POST">
 
-<input type="email" name="email" placeholder="Email" required>
+    <input type="email" name="email"
+        placeholder="Email" required>
 
-<input type="password" name="password" placeholder="Password" required>
+    <div style="position: relative;">
+        <input
+            type="password"
+            name="password"
+            id="password"
+            placeholder="Password"
+            required
+            style="width: 100%;"
+        >
 
-<button type="submit" name="login">Login</button>
+        <button
+            type="button"
+            onclick="togglePassword()"
+            id="toggleButton"
+            style="position:absolute; right:10px; top:50%;
+            transform:translateY(-50%); background:none;
+            border:none; cursor:pointer; color:#333;"
+        >
+            Show
+        </button>
+    </div>
 
-<div class="login-links">
+    <button type="submit" name="login">Login</button>
 
-<a href="forgot.php">Forgot Password?</a>
+    <div class="login-links">
+        <a href="forgot.php">Forgot Password?</a>
+        <span>|</span>
+        <a href="register.php">Register Here</a>
+    </div>
 
-<span>|</span>
-
-<a href="register.php">Register Here</a>
-
-</div>
-
-<p class="admin-link">
-<a href="admin/login.php">Login as Admin</a>
-</p>
+    <p class="admin-link">
+        <a href="admin/login.php">Login as Admin</a>
+    </p>
 
 </form>
 
 </div>
-
 </section>
 </main>
+
+<script>
+function togglePassword() {
+    const password = document.getElementById("password");
+    const button = document.getElementById("toggleButton");
+
+    if (password.type === "password") {
+        password.type = "text";
+        button.textContent = "Hide";
+    } else {
+        password.type = "password";
+        button.textContent = "Show";
+    }
+}
+</script>
 
 <?php include 'includes/footer.php'; ?>
