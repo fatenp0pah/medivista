@@ -1,187 +1,170 @@
-
 <?php
 session_start();
-include '../db.php';
-
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: login.php");
-    exit();
-}
-
-/* =========================
-   SEARCH AND STATUS FILTER
-========================= */
-
-$search = isset($_GET['search']) ? trim($_GET['search']) : '';
-$status = isset($_GET['status']) ? $_GET['status'] : 'All';
-
-$sql = "SELECT * FROM questions WHERE 1=1";
-$params = [];
-
-// Keyword search
-if ($search !== '') {
-    $sql .= " AND (
-        question_title LIKE ?
-        OR question_text LIKE ?
-        OR name LIKE ?
-    )";
-
-    $keyword = "%$search%";
-
-    $params[] = $keyword;
-    $params[] = $keyword;
-    $params[] = $keyword;
-}
-
-// Status filter
-if ($status === 'Answered' || $status === 'Pending') {
-    $sql .= " AND status = ?";
-    $params[] = $status;
-}
-
-// Sort questions
-$sql .= " ORDER BY question_id DESC";
-
-// Execute query
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
+include 'db.php';
+include 'includes/header.php';
+include 'includes/navbar.php';
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-<title>Manage Q&A</title>
-<link rel="stylesheet" href="../css/style.css">
-</head>
+<main>
 
-<body class="admin-panel-body">
+<section class="qa-page">
 
-<!-- TOPBAR -->
-<nav class="admin-topbar">
+<div class="qa-top">
 
-<div class="admin-brand">MediVista Admin</div>
-
-<div class="admin-menu">
-<a href="dashboard.php">Dashboard</a>
-<a href="articles.php">Articles</a>
-<a href="warnings.php">Warnings</a>
-<a href="doctors.php">Doctors</a>
-<a href="qa.php">Q&A</a>
-<a href="users.php">Users</a>
-<a href="logout.php">Logout</a>
+<div>
+<h1>Healthcare Q&A</h1>
+<p class="page-desc">
+Explore health questions and trusted healthcare answers.
+</p>
 </div>
 
-</nav>
+<div class="qa-buttons">
 
-<section class="admin-dashboard">
-
-<div class="admin-head">
-<h1>Manage Q&A</h1>
-<p>Respond, manage and monitor user questions.</p>
-</div>
-
-<!-- SEARCH AND FILTER -->
-<div class="qa-admin-controls">
-
-<form method="GET" action="qa.php" class="qa-search-form">
-
-<input
-    type="text"
-    name="search"
-    placeholder="Search questions..."
-    value="<?php echo htmlspecialchars($search); ?>"
->
-
-<select name="status">
-    <option value="All" <?php echo ($status === 'All') ? 'selected' : ''; ?>>
-        All Status
-    </option>
-
-    <option value="Answered" <?php echo ($status === 'Answered') ? 'selected' : ''; ?>>
-        Answered
-    </option>
-
-    <option value="Pending" <?php echo ($status === 'Pending') ? 'selected' : ''; ?>>
-        Pending
-    </option>
-</select>
-
-<button type="submit" class="btn-edit">
-    Search / Filter
-</button>
-
-<a href="qa.php" class="btn-delete">
-    Reset
+<a href="my_questions.php" class="my-btn">
+My Questions
 </a>
 
-</form>
+<a href="ask_question.php" class="ask-btn">
++ Ask a Question
+</a>
 
 </div>
 
-<div class="admin-table-wrap">
+</div>
 
-<table class="admin-table">
+<!-- Success Notification -->
+<?php if (isset($_SESSION['success_message'])) { ?>
 
-<tr>
-<th>ID</th>
-<th>User</th>
-<th>Question</th>
-<th>Status</th>
-<th>Date</th>
-<th>Action</th>
-</tr>
+<div class="success-message">
+    <?php
+    echo htmlspecialchars($_SESSION['success_message']);
+    unset($_SESSION['success_message']);
+    ?>
+</div>
 
-<?php while ($row = $stmt->fetch()) { ?>
+<?php } ?>
 
-<tr>
+<div class="qa-list">
 
-<td><?php echo $row['question_id']; ?></td>
+<?php
+// Pagination settings
+$limit = 5;
 
-<td><?php echo $row['name']; ?></td>
+// Get current page
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
-<td>
-<?php echo substr($row['question_title'], 0, 70); ?>
-<br><br>
-<p><?php echo substr($row['question_text'], 0, 70); ?>...</p>
-</td>
+if ($page < 1) {
+    $page = 1;
+}
 
-<td>
-<span class="status <?php echo strtolower($row['status']); ?>">
-    <?php echo $row['status']; ?>
-</span>
-</td>
+// Count total questions
+$countStmt = $pdo->query("SELECT COUNT(*) FROM questions");
+$totalQuestions = $countStmt->fetchColumn();
 
-<td><?php echo $row['created_at']; ?></td>
+// Calculate total pages
+$totalPages = ceil($totalQuestions / $limit);
 
-<td>
+// Prevent invalid page number
+if ($totalPages > 0 && $page > $totalPages) {
+    $page = $totalPages;
+}
 
-<?php if ($row['status'] == 'Answered') { ?>
+// Calculate offset
+$offset = ($page - 1) * $limit;
 
-<a href="edit_reply.php?id=<?php echo $row['question_id']; ?>" class="btn-edit">Edit</a>
+// Retrieve questions
+$stmt = $pdo->prepare("
+    SELECT * FROM questions
+    ORDER BY question_id DESC
+    LIMIT :limit OFFSET :offset
+");
+
+$stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+
+while($row = $stmt->fetch()){
+
+$question_id = $row['question_id'];
+?>
+
+<div class="qa-card">
+
+<h3><?php echo $row['question_title']; ?></h3>
+
+<p class="asked-by">
+Asked by <?php echo $row['name']; ?>
+</p>
+
+<div class="question-box">
+<?php echo nl2br($row['question_text']); ?>
+</div>
+
+<?php
+$ans = $pdo->prepare("SELECT * FROM answers WHERE question_id=? LIMIT 1");
+$ans->execute([$question_id]);
+
+if($answer = $ans->fetch()){
+?>
+
+<div class="answer-box">
+
+<p class="answer-by">
+Answered by <?php echo $answer['answered_by']; ?>
+</p>
+
+<p>
+<?php echo nl2br($answer['answer_text']); ?>
+</p>
+
+</div>
 
 <?php } else { ?>
 
-<a href="reply.php?id=<?php echo $row['question_id']; ?>" class="btn-edit">Reply</a>
+<div class="pending-box">
+Awaiting doctor response.
+</div>
 
 <?php } ?>
-
-<a href="delete_qa.php?id=<?php echo $row['question_id']; ?>"
-class="btn-delete"
-onclick="return confirm('Delete this question?')">
-Delete
-</a>
-
-</td>
-
-</tr>
-
-<?php } ?>
-
-</table>
 
 </div>
 
+<?php } ?>
+
+</div>
+
+<!-- Pagination Buttons -->
+<?php if ($totalPages > 1) { ?>
+
+<div class="pagination">
+
+    <?php if ($page > 1) { ?>
+        <a href="qa.php?page=<?php echo $page - 1; ?>">
+            Previous
+        </a>
+    <?php } ?>
+
+    <?php for ($i = 1; $i <= $totalPages; $i++) { ?>
+
+        <a href="qa.php?page=<?php echo $i; ?>"
+           class="<?php echo ($i == $page) ? 'active' : ''; ?>">
+            <?php echo $i; ?>
+        </a>
+
+    <?php } ?>
+
+    <?php if ($page < $totalPages) { ?>
+        <a href="qa.php?page=<?php echo $page + 1; ?>">
+            Next
+        </a>
+    <?php } ?>
+
+</div>
+
+<?php } ?>
+
 </section>
 
-</body>
-</html>
+</main>
+
+<?php include 'includes/footer.php'; ?>
