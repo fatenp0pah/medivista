@@ -1,17 +1,50 @@
+
 <?php
 session_start();
 include '../db.php';
 
-if(!isset($_SESSION['admin_id'])){
-header("Location: login.php");
-exit();
+if (!isset($_SESSION['admin_id'])) {
+    header("Location: login.php");
+    exit();
 }
 
-/* GET ALL QUESTIONS */
-$stmt = $pdo->query("
-SELECT * FROM questions
-ORDER BY question_id DESC
-");
+/* =========================
+   SEARCH AND STATUS FILTER
+========================= */
+
+$search = isset($_GET['search']) ? trim($_GET['search']) : '';
+$status = isset($_GET['status']) ? $_GET['status'] : 'All';
+
+$sql = "SELECT * FROM questions WHERE 1=1";
+$params = [];
+
+// Keyword search
+if ($search !== '') {
+    $sql .= " AND (
+        question_title LIKE ?
+        OR question_text LIKE ?
+        OR name LIKE ?
+    )";
+
+    $keyword = "%$search%";
+
+    $params[] = $keyword;
+    $params[] = $keyword;
+    $params[] = $keyword;
+}
+
+// Status filter
+if ($status === 'Answered' || $status === 'Pending') {
+    $sql .= " AND status = ?";
+    $params[] = $status;
+}
+
+// Sort questions
+$sql .= " ORDER BY question_id DESC";
+
+// Execute query
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
 ?>
 
 <!DOCTYPE html>
@@ -47,6 +80,44 @@ ORDER BY question_id DESC
 <p>Respond, manage and monitor user questions.</p>
 </div>
 
+<!-- SEARCH AND FILTER -->
+<div class="qa-admin-controls">
+
+<form method="GET" action="qa.php" class="qa-search-form">
+
+<input
+    type="text"
+    name="search"
+    placeholder="Search questions..."
+    value="<?php echo htmlspecialchars($search); ?>"
+>
+
+<select name="status">
+    <option value="All" <?php echo ($status === 'All') ? 'selected' : ''; ?>>
+        All Status
+    </option>
+
+    <option value="Answered" <?php echo ($status === 'Answered') ? 'selected' : ''; ?>>
+        Answered
+    </option>
+
+    <option value="Pending" <?php echo ($status === 'Pending') ? 'selected' : ''; ?>>
+        Pending
+    </option>
+</select>
+
+<button type="submit" class="btn-edit">
+    Search / Filter
+</button>
+
+<a href="qa.php" class="btn-delete">
+    Reset
+</a>
+
+</form>
+
+</div>
+
 <div class="admin-table-wrap">
 
 <table class="admin-table">
@@ -60,7 +131,7 @@ ORDER BY question_id DESC
 <th>Action</th>
 </tr>
 
-<?php while($row = $stmt->fetch()){ ?>
+<?php while ($row = $stmt->fetch()) { ?>
 
 <tr>
 
@@ -69,14 +140,14 @@ ORDER BY question_id DESC
 <td><?php echo $row['name']; ?></td>
 
 <td>
-<?php echo substr($row['question_title'],0,70); ?>
-<br></br>
-<p><?php echo substr($row['question_text'],0,70); ?>...</p>
+<?php echo substr($row['question_title'], 0, 70); ?>
+<br><br>
+<p><?php echo substr($row['question_text'], 0, 70); ?>...</p>
 </td>
 
 <td>
 <span class="status <?php echo strtolower($row['status']); ?>">
-<?php echo $row['status']; ?>
+    <?php echo $row['status']; ?>
 </span>
 </td>
 
@@ -84,7 +155,7 @@ ORDER BY question_id DESC
 
 <td>
 
-<?php if($row['status'] == 'Answered'){ ?>
+<?php if ($row['status'] == 'Answered') { ?>
 
 <a href="edit_reply.php?id=<?php echo $row['question_id']; ?>" class="btn-edit">Edit</a>
 
@@ -94,7 +165,7 @@ ORDER BY question_id DESC
 
 <?php } ?>
 
-<a href="delete_qa.php?id=<?php echo $row['question_id']; ?>" 
+<a href="delete_qa.php?id=<?php echo $row['question_id']; ?>"
 class="btn-delete"
 onclick="return confirm('Delete this question?')">
 Delete
