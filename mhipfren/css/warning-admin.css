@@ -1,0 +1,281 @@
+/* warning-admin.css
+   CR-304: shared style for Add Warning and Edit Warning.
+   Moved out of add_warning.php and edit_warning.php so it is written only once. */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    color: #333;
+}
+
+.admin-topbar {
+    background: #2c3e50;
+    color: white;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+}
+
+.admin-brand {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.admin-menu {
+    display: flex;
+    gap: 4px;
+}
+
+.admin-menu a {
+    color: #cdd6e0;
+    text-decoration: none;
+    font-size: 13.5px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    transition: background 0.15s;
+}
+
+.admin-menu a:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.admin-menu a.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.admin-dashboard {
+    padding: 28px 32px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.admin-head {
+    margin-bottom: 20px;
+}
+
+.admin-head h1 {
+    font-size: 22px;
+    color: #2c3e50;
+    margin-bottom: 4px;
+}
+
+.admin-head p {
+    font-size: 14px;
+    color: #7f8c8d;
+}
+
+.form-card {
+    background: #fff;
+    border: 1px solid #e0e4ea;
+    border-radius: 8px;
+    padding: 28px 32px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 24px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group.full {
+    grid-column: 1 / -1;
+}
+
+.form-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #5d6d7e;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    font-family: Arial, sans-serif;
+    font-size: 13.5px;
+    color: #333;
+    background: #fff;
+    border: 1px solid #d5dbe3;
+    border-radius: 5px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: #2c3e50;
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 110px;
+}
+
+.form-group select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+}
+
+.sev-hint {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.sev-dot {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.sev-dot.critical {
+    background: #fdecea;
+    color: #c0392b;
+}
+
+.sev-dot.high {
+    background: #fef3e7;
+    color: #d35400;
+}
+
+.sev-dot.medium {
+    background: #fef9e7;
+    color: #b7950b;
+}
+
+.sev-dot.low {
+    background: #eafaf1;
+    color: #1e8449;
+}
+
+.sev-dot.info {
+    background: #eaf1fb;
+    color: #2471a3;
+}
+
+.section-divider {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 4px;
+}
+
+.section-divider span {
+    font-size: 12px;
+    font-weight: 700;
+    color: #5d6d7e;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+}
+
+.section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #f0f3f6;
+}
+
+.field-hint {
+    font-size: 12px;
+    color: #95a5a6;
+    margin-top: -2px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #f0f3f6;
+}
+
+.save-btn,
+.update-btn {
+    background: #2c3e50;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-family: Arial, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 10px 24px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.save-btn:hover,
+.update-btn:hover {
+    background: #3d5166;
+}
+
+.cancel-btn {
+    background: #fff;
+    color: #5d6d7e;
+    border: 1px solid #d5dbe3;
+    border-radius: 5px;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 20px;
+    text-decoration: none;
+    transition: background 0.15s;
+    display: inline-block;
+}
+
+.cancel-btn:hover {
+    background: #f4f6f8;
+}
+
+.warning-id-badge {
+    display: inline-block;
+    background: #f0f3f6;
+    color: #7f8c8d;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 4px;
+    margin-left: 10px;
+    vertical-align: middle;
+    letter-spacing: 0.03em;
+}
+
+/* CR-302: validation error box */
+.form-errors {
+    background: #fdecea;
+    border: 1px solid #e74c3c;
+    color: #c0392b;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+}
+
+.form-errors ul {
+    margin: 8px 0 0 18px;
+}
